@@ -533,6 +533,7 @@ class SigningRuntimeIntegrationTest {
         var found=pending.pending(ACTOR);
         assertThat(found.total()).isEqualTo(3); assertThat(found.truncated()).isFalse();
         assertThat(found.companies()).extracting(PendingSignatures.Company::name).containsExactly("Перша","Друга");
+        assertThat(found.companies()).extracting(PendingSignatures.Company::current).containsExactly(true,false);
         assertThat(found.companies().getFirst().requests()).filteredOn(PendingSignatures.Request::available).extracting(PendingSignatures.Request::id).containsExactly(ready.id());
         assertThat(found.companies().getFirst().requests()).filteredOn(request -> !request.available()).singleElement().satisfies(request -> {
             assertThat(request.id()).isEqualTo(behind.id()); assertThat(request.codeRequired()).isTrue(); });

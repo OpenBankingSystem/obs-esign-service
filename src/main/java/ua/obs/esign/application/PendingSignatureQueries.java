@@ -38,7 +38,7 @@ public class PendingSignatureQueries {
             if (request!=null) byCompany.computeIfAbsent(row.clientId,id -> new ArrayList<>()).add(request);
         }
         return new PendingSignatures(byCompany.values().stream().mapToInt(List::size).sum(),truncated,companies.stream().filter(company -> byCompany.containsKey(company.actor().clientId()))
-                .map(company -> new PendingSignatures.Company(company.actor().clientId(),company.name(),List.copyOf(byCompany.get(company.actor().clientId())))).toList());
+                .map(company -> new PendingSignatures.Company(company.actor().clientId(),company.name(),company.actor().clientId().equals(actor.clientId()),List.copyOf(byCompany.get(company.actor().clientId())))).toList());
     }
     /** Null when the person has nothing left to sign there or may no longer sign it. */
     private PendingSignatures.Request waiting(SigningActor actor,Row row) {
