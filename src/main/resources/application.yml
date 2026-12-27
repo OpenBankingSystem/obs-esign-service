@@ -1,0 +1,118 @@
+spring:
+  kafka:
+    bootstrap-servers: ${AUDIT_KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    properties:
+      ssl.protocol: TLSv1.3
+      ssl.enabled.protocols: TLSv1.3
+  application:
+    name: obs-esign-service
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  datasource:
+    url: ${ESIGN_DB_URL}
+    username: ${ESIGN_DB_USERNAME}
+    password: ${ESIGN_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 3000
+  flyway:
+    schemas: esign
+    default-schema: esign
+  grpc:
+    server:
+      port: ${ESIGN_GRPC_PORT:9090}
+      max-inbound-message-size: 8MB
+      reflection:
+        enabled: false
+      ssl:
+        enabled: true
+        bundle: esign-server
+        client-auth: REQUIRE
+  ssl:
+    bundle:
+      pem:
+        esign-server:
+          options:
+            enabled-protocols: TLSv1.3
+          keystore:
+            certificate: ${ESIGN_TLS_CERTIFICATE}
+            private-key: ${ESIGN_TLS_PRIVATE_KEY}
+          truststore:
+            certificate: ${ESIGN_TLS_CA}
+server:
+  port: ${ESIGN_HTTP_PORT:8080}
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  tracing:
+    sampling:
+      probability: ${ESIGN_TRACE_SAMPLE_RATE:0.1}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${ESIGN_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+esign:
+  test-signing:
+    enabled: ${ESIGN_TEST_SIGNING_ENABLED:false}
+  features:
+    provider: ${ESIGN_PROVIDER:CIPHER}
+  secrets:
+    key: ${ESIGN_SECRET_KEY:}
+  workloads:
+    delegated-callers: ${ESIGN_DELEGATED_CALLERS:}
+    document-owners: ${ESIGN_DOCUMENT_OWNERS:}
+    evidence-readers: ${ESIGN_EVIDENCE_READERS:}
+  dependencies:
+    auth: ${ESIGN_AUTH_ADDRESS:}
+    access: ${ESIGN_ACCESS_ADDRESS:}
+    payment: ${ESIGN_PAYMENT_ADDRESS:}
+    # Payments cannot be signed without the signature matrix.
+    signature-matrix: ${ESIGN_SIGNATURE_MATRIX_ADDRESS:}
+    # Without it payments cannot be signed while any matrix group requires a code.
+    mfa: ${ESIGN_MFA_ADDRESS:}
+    certificate: ${ESIGN_DEPENDENCY_TLS_CERTIFICATE:}
+    private-key: ${ESIGN_DEPENDENCY_TLS_PRIVATE_KEY:}
+    ca: ${ESIGN_DEPENDENCY_TLS_CA:}
+    payment-read-certificate: ${ESIGN_PAYMENT_READ_TLS_CERTIFICATE:}
+    payment-read-private-key: ${ESIGN_PAYMENT_READ_TLS_PRIVATE_KEY:}
+    deadline-ms: ${ESIGN_DEPENDENCY_DEADLINE_MS:1500}
+  cipher:
+    base-url: ${ESIGN_CIPHER_URL:}
+    token: ${ESIGN_CIPHER_TOKEN:}
+    connect-timeout: PT3S
+    request-timeout: PT20S
+    operation-timeout: PT1M
+    poll-interval: PT0.2S
+    max-response-bytes: 10485760
+    cades-type: CADES_X_LONG
+    ca-id: ${ESIGN_CIPHER_CA_ID:}
+  issuance:
+    enabled: ${ESIGN_ISSUANCE_ENABLED:false}
+    base-url: ${ESIGN_ISSUANCE_URL:}
+    token: ${ESIGN_ISSUANCE_TOKEN:}
+    cip-id: ${ESIGN_ISSUANCE_CIP_ID:}
+    certificate-profile-id: ${ESIGN_ISSUANCE_PROFILE_ID:0}
+
+obs:
+  audit:
+    schema: esign
+    relay-enabled: ${ESIGN_AUDIT_RELAY_ENABLED:true}
+    poll-interval-ms: ${ESIGN_AUDIT_POLL_INTERVAL_MS:1000}
+    batch-size: ${ESIGN_AUDIT_BATCH_SIZE:100}
+    publish-timeout-ms: ${ESIGN_AUDIT_PUBLISH_TIMEOUT_MS:10000}

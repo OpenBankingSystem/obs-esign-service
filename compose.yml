@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: obs_esign
+      POSTGRES_USER: obs_esign
+      POSTGRES_PASSWORD: ${ESIGN_DB_PASSWORD:?Set ESIGN_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5437:5432"
+    volumes:
+      - esign-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U obs_esign -d obs_esign"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  esign-postgres:
