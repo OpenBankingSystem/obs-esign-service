@@ -23,8 +23,8 @@ import ua.obs.esign.integration.SigningCodes;
 @Service
 public class SigningOperations {
     private static final String STANDING_ORDER = "STANDING_ORDER";
-    /** Documents of other services that move the company's money or bind it, so its signature matrix decides who signs. */
-    private static final Set<String> MATRIX_DOCUMENTS = Set.of("DEPOSIT","ACQUIRING_MERCHANT","ACQUIRING_REFUND");
+    /** Documents of other services that move the company's money or bind it, and changes of the matrix itself: its signature matrix decides who signs. */
+    private static final Set<String> MATRIX_DOCUMENTS = Set.of("CURRENCY_EXCHANGE","DEPOSIT","ACQUIRING_MERCHANT","ACQUIRING_REFUND","SIGNATURE_MATRIX");
     /** Several people sign one payment, usually not at the same time. */
     private static final Duration PAYMENT_SIGNING_WINDOW = Duration.ofHours(24);
     /** Keeps the evidence sent to Payment and the bank within its response limit. */
@@ -565,7 +565,7 @@ public class SigningOperations {
         access.require(actor,movesMoney(row.type)?"PAYMENTS_APPROVE":"DOCUMENTS_CREATE",movesMoney(row.type)?"APPROVE":"CREATE",row.type,row.resourceId);
     }
     /** Currency exchange orders and deposit instructions are registered as documents, but signing one moves the company's money. */
-    static boolean movesMoney(String type) { return type.equals("PAYMENT") || type.equals(STANDING_ORDER) || type.equals("CURRENCY_EXCHANGE") || MATRIX_DOCUMENTS.contains(type); }
+    static boolean movesMoney(String type) { return type.equals("PAYMENT") || type.equals(STANDING_ORDER) || MATRIX_DOCUMENTS.contains(type); }
     private byte[] envelope(DocumentRegistration r) {
         var fields=new LinkedHashMap<String,Object>();
         fields.put("schema","obs-esign-envelope-v1"); fields.put("clientId",r.clientId().toString()); fields.put("resourceType",r.resourceType());

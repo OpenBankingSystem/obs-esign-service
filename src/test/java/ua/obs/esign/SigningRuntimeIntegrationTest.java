@@ -163,17 +163,33 @@ class SigningRuntimeIntegrationTest {
         when(payments.configured()).thenReturn(true); operations.reconcilePendingAuthorizations();
         verify(payments,times(1)).authorize(any(),any(),anyLong(),any(),any(),any());
     }
-    @Test void exchangeOrderIsSignedWithPaymentApproval() throws Exception {
+    @Test void exchangeOrderNeedsTheMatrixAndPaymentApproval() throws Exception {
         var key=approvedKey(); byte[] bytes="{}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        var request=operations.register(new DocumentRegistration(CLIENT,"CURRENCY_EXCHANGE",OTHER.toString(),2,Inputs.hash(bytes),bytes,"{}",List.of(USER),
-                Instant.now().plusSeconds(600),"spiffe://obs.test/currency-exchange","exchange"));
+        matrix.rules=List.of(new FakeSignatureMatrix.Rule(ACCOUNTING,false,List.of(USER)),new FakeSignatureMatrix.Rule(MANAGEMENT,false,List.of(MANAGER)));
+        // The owner cannot name the signer itself: one person would then bypass the second signature.
+        assertThatThrownBy(()->operations.register(new DocumentRegistration(CLIENT,"CURRENCY_EXCHANGE",OTHER.toString(),2,Inputs.hash(bytes),bytes,"{}",List.of(USER),
+                EXPIRES,"spiffe://obs.test/currency-exchange","named"))).hasMessage("SIGNATURE_MATRIX_REQUIRED");
+        var request=operations.registerForMatrix(new DocumentRegistration(CLIENT,"CURRENCY_EXCHANGE",OTHER.toString(),2,Inputs.hash(bytes),bytes,"{}",List.of(),
+                EXPIRES,"spiffe://obs.test/currency-exchange","exchange"));
         doThrow(new SigningProblem(403,"ACCESS_DENIED")).when(access).require(ACTOR,"PAYMENTS_APPROVE","APPROVE","CURRENCY_EXCHANGE",OTHER.toString());
         assertThatThrownBy(()->operations.addSignature(ACTOR,request.id(),key.id(),"AQID",null,"denied")).hasMessage("ACCESS_DENIED");
         doNothing().when(access).require(ACTOR,"PAYMENTS_APPROVE","APPROVE","CURRENCY_EXCHANGE",OTHER.toString());
-        assertThat(operations.addSignature(ACTOR,request.id(),key.id(),"AQID",null,"signed").state()).isEqualTo("VERIFIED");
+        assertThat(operations.addSignature(ACTOR,request.id(),key.id(),"AQID",null,"signed").state()).as("the second group has not signed").isEqualTo("OPEN");
+        assertThatThrownBy(()->operations.authorization(CLIENT,request.id())).hasMessage("REQUEST_NOT_VERIFIED");
         operations.get(ACTOR,request.id());
         verify(access).require(ACTOR,"PAYMENTS_READ","READ","CURRENCY_EXCHANGE",OTHER.toString());
         verify(access,never()).require(any(),eq("DOCUMENTS_CREATE"),any(),eq("CURRENCY_EXCHANGE"),any());
+    }
+    @Test void signersOfTheMatrixAndNobodyNamedByTheOwnerSignItsChange() throws Exception {
+        byte[] bytes="{}".getBytes(java.nio.charset.StandardCharsets.UTF_8); var key=approvedKey();
+        matrix.rules=List.of(new FakeSignatureMatrix.Rule(ACCOUNTING,false,List.of(USER)),new FakeSignatureMatrix.Rule(MANAGEMENT,false,List.of(MANAGER)));
+        assertThatThrownBy(()->operations.register(new DocumentRegistration(CLIENT,"SIGNATURE_MATRIX",OTHER.toString(),1,Inputs.hash(bytes),bytes,"{}",List.of(USER),
+                EXPIRES,"spiffe://obs.test/matrix","named"))).hasMessage("SIGNATURE_MATRIX_REQUIRED");
+        var request=operations.registerForMatrix(new DocumentRegistration(CLIENT,"SIGNATURE_MATRIX",OTHER.toString(),1,Inputs.hash(bytes),bytes,"{}",List.of(),
+                EXPIRES,"spiffe://obs.test/matrix","change"));
+        assertThat(operations.addSignature(ACTOR,request.id(),key.id(),"AQID",null,"change-signed").state()).isEqualTo("OPEN");
+        // The right to approve payments, not only to create documents.
+        verify(access,atLeastOnce()).require(ACTOR,"PAYMENTS_APPROVE","APPROVE","SIGNATURE_MATRIX",OTHER.toString());
     }
     @Test void pendingSubmissionCannotReserveSomeoneElsesCertificate() throws Exception {
         var first=keys.submit(ACTOR,certificate());

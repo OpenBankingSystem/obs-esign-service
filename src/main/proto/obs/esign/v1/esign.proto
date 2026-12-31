@@ -74,7 +74,8 @@ message RegisterDocumentRequest {
   google.protobuf.Timestamp expires_at = 9;
   string idempotency_key = 10;
   // The client's signature matrix chooses the signers: required_signers must then be empty and
-  // resource_id a UUIDv7. The evidence has the same per-group form as for payments. Mandatory for DEPOSIT, ACQUIRING_MERCHANT and ACQUIRING_REFUND.
+  // resource_id a UUIDv7. The evidence has the same per-group form as for payments. Mandatory for CURRENCY_EXCHANGE, DEPOSIT,
+  // ACQUIRING_MERCHANT, ACQUIRING_REFUND and SIGNATURE_MATRIX.
   bool use_signature_matrix = 11;
 }
 message ReadSigningRequestRequest { string corporate_context_token = 1; string request_id = 2; }

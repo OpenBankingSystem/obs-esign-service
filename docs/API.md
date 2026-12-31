@@ -24,7 +24,7 @@
 
 Для всіх мутацій ключа використовується той самий body `expectedRevision`/`reason`. Публічний сертифікат для погодження повинен бути чинним і дозволяти digital signature/non-repudiation. Не можна використати CA-сертифікат. Ліміти: DER 64 KiB, контейнер 1 MiB, CMS 4 MiB, документ 2 MiB, до 16 різних необхідних користувачів.
 
-Загальні документи реєструються тільки через mTLS `RegisterDocument`: власник надає company/type/id/revision, оригінальні bytes, SHA-256 цих bytes, display JSON, перелік користувачів, строк до доби та idempotency key. `PAYMENT` зарезервований для авторитетного читача Payment; підмінити його реєстрацією заборонено. З `use_signature_matrix` підписантів визначає матриця компанії, а `required_signers` має бути порожнім; для `DEPOSIT`, `ACQUIRING_MERCHANT` і `ACQUIRING_REFUND` це обов'язково.
+Загальні документи реєструються тільки через mTLS `RegisterDocument`: власник надає company/type/id/revision, оригінальні bytes, SHA-256 цих bytes, display JSON, перелік користувачів, строк до доби та idempotency key. `PAYMENT` зарезервований для авторитетного читача Payment; підмінити його реєстрацією заборонено. З `use_signature_matrix` підписантів визначає матриця компанії, а `required_signers` має бути порожнім; для `CURRENCY_EXCHANGE`, `DEPOSIT`, `ACQUIRING_MERCHANT` і `ACQUIRING_REFUND` це обов'язково.
 
 Сервіс повертає підписуваний UTF-8 JSON envelope з фіксованим порядком полів:
 

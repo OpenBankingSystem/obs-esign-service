@@ -1,6 +1,6 @@
 # OBS eSign Service
 
-Підписи документів і платежів через Cipher REST або браузерний ІІТ, реєстр публічних сертифікатів та автоматичний/ручний випуск ключових контейнерів. Java 25, Spring Boot 4.0.8, Spring gRPC 1.0.3, PostgreSQL 18, Flyway; один Maven-проєкт і виконуваний JAR. Власна схема `esign`, жодних звернень до таблиць інших сервісів.
+Підписи документів і платежів через Cipher REST або браузерний ІІТ, реєстр публічних сертифікатів та автоматичний/ручний випуск ключових контейнерів. Java 25, Spring Boot 4.0.11, Spring gRPC 1.0.3, PostgreSQL 18, Flyway; один Maven-проєкт і виконуваний JAR. Власна схема `esign`, жодних звернень до таблиць інших сервісів.
 
 ## Реалізовані потоки
 
@@ -58,7 +58,7 @@ docker compose up -d postgres
 export ESIGN_DB_URL='jdbc:postgresql://localhost:5437/obs_esign'
 export ESIGN_DB_USERNAME='obs_esign'
 # Далі встановіть PEM paths, адреси й секрети інтеграцій.
-java -jar target/obs-esign-service-0.1.0-SNAPSHOT.jar
+SPRING_PROFILES_ACTIVE=dev java -jar target/obs-esign-service-0.1.0-SNAPSHOT.jar
 ```
 
 HTTP:8080 через TLS ingress; gRPC:9090 з обов'язковим mTLS. Health/liveness/readiness доступні без Bearer; readiness перевіряє БД.
@@ -138,7 +138,7 @@ Audit implementation and operating controls: [docs/AUDIT.md](docs/AUDIT.md).
 
 Власник документа може передати в `RegisterDocument` поле `use_signature_matrix = true`. Тоді підписантів визначає матриця компанії, а не власник: `required_signers` має бути порожнім, `resource_id` — UUIDv7. Підпис, код з автентифікатора і приєднання інших підписантів працюють як для платежу. Власник сам читає доказ через `ReadAuthorization` після `VERIFIED`; `authorize-payment` тут не потрібен.
 
-Так підписуються депозити (`DEPOSIT`), заявки на еквайринг (`ACQUIRING_MERCHANT`) і повернення покупцям (`ACQUIRING_REFUND`); право — `PAYMENTS_APPROVE/APPROVE`. Без матриці ці типи відхиляються: `SIGNATURE_MATRIX_REQUIRED`. Інші помилки: `MATRIX_CHOOSES_SIGNERS`, `SIGNING_REQUEST_ALREADY_EXISTS`. Identity сервісу депозитів додайте до `ESIGN_DOCUMENT_OWNERS`, а його окремий сертифікат для доказів — до `ESIGN_EVIDENCE_READERS`.
+Так підписуються заявки на обмін валюти (`CURRENCY_EXCHANGE`), депозити (`DEPOSIT`), заявки на еквайринг (`ACQUIRING_MERCHANT`), повернення покупцям (`ACQUIRING_REFUND`) і зміни самої матриці підписів (`SIGNATURE_MATRIX`); право — `PAYMENTS_APPROVE/APPROVE`. Без матриці ці типи відхиляються: `SIGNATURE_MATRIX_REQUIRED`. Інші помилки: `MATRIX_CHOOSES_SIGNERS`, `SIGNING_REQUEST_ALREADY_EXISTS`. Identity сервісів депозитів і матриці додайте до `ESIGN_DOCUMENT_OWNERS`; зміну матриці застосовує сама матриця з останнім підписом, доказів вона не читає. Для депозитів додайте також окремий сертифікат для доказів до `ESIGN_EVIDENCE_READERS`.
 
 ### Чекає на мій підпис
 
